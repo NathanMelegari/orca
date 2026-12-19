@@ -1,10 +1,13 @@
 #ifndef ORCA_HTTP_LIBRARY_H
 #define ORCA_HTTP_LIBRARY_H
 
-
 #include <stddef.h>
 #include <stdint.h>
 #include <stdbool.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 typedef enum OrcaMethod {
 	ORCA_METHOD_GET,
@@ -63,14 +66,20 @@ typedef struct OrcaApp {
 	OrcaRouter router;
 } OrcaApp;
 
+typedef enum OrcaServerLogType {
+	ORCA_SERVER_LOG_ERROR,
+	ORCA_SERVER_LOG_MESSAGE
+} OrcaServerLogType;
+
 
 OrcaApp *orcaCreateApp(void);
 void orcaDestroyApp(OrcaApp *);
 
-bool orcaGet(OrcaApp *, const char *url, OrcaHandler);
-bool orcaPost(OrcaApp *, const char *url, OrcaHandler);
+bool orcaGET(OrcaApp *, const char *url, OrcaHandler);
+bool orcaPOST(OrcaApp *, const char *url, OrcaHandler);
 OrcaHandler orcaRouterResolver(OrcaRouter *, OrcaRequest *);
 
+bool orcaRequestGetContentLength(const char *buffer, size_t bufferLength, size_t *contentLength);
 bool orcaRequestParse(const char *buffer, size_t length, OrcaRequest *request);
 void orcaRequestFree(OrcaRequest *request);
 
@@ -79,6 +88,11 @@ void orcaResponseFree(OrcaResponse *response);
 
 bool orcaListenAndServe(OrcaApp *, uint32_t port);
 
-char *orcaLoadHTML(const char *path);
+bool orcaLoadHTML(const char *path, char *buffer, size_t capacity);
+void orcaServerLog(const char *msg, OrcaServerLogType type);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif
