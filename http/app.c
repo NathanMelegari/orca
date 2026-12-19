@@ -31,7 +31,7 @@ void orcaDestroyApp(OrcaApp *app) {
 	if(app == NULL) return;
 
 	if(app->router.routesArray.routes != NULL) {
-		for(size_t i = 0; i <= app->router.routesArray.length; i++) {
+		for(size_t i = 0; i < app->router.routesArray.length; i++) {
 			free(app->router.routesArray.routes[i].url);
 		}
 		free(app->router.routesArray.routes);
