@@ -5,6 +5,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 
 typedef enum RequestState {
 	STATE_REQUEST_LINE,
@@ -228,7 +229,7 @@ static bool lexerCRLF(const char *buffer, size_t length, size_t *position, Token
 	return true;
 }
 
-static bool getContentLength(const OrcaHeaderArray *headers, size_t *contentLength) {
+bool getContentLength(const OrcaHeaderArray *headers, size_t *contentLength) {
         if(headers == NULL || contentLength == NULL) return false;
 	if(headers->length > 0 && headers->headers == NULL) return false;
 
@@ -568,6 +569,91 @@ static bool requestParse(const char *buffer, size_t length, RequestTokenArray *t
 	if(contentLength != length - bodyStart) return false;
 
 	return true;
+}
+
+bool orcaRequestGetContentLength(const char *buffer, size_t bufferLength, size_t *contentLength) {
+	if(buffer == NULL || bufferLength == 0 || contentLength == NULL)
+		return false;
+
+	*contentLength = 0;
+
+	size_t i = 0;
+
+    	while(i + 1 < bufferLength && !(buffer[i] == '\r' && buffer[i + 1] == '\n')) {
+		++i;
+	}
+
+	if(i + 1 >= bufferLength) return false;
+	i += 2;
+
+	bool found = false;
+
+	while(i + 1 < bufferLength) {
+
+		if(buffer[i] == '\r' && buffer[i + 1] == '\n')
+			return true;
+
+		size_t lineStart = i;
+		size_t lineEnd = i;
+
+		while(lineEnd + 1 < bufferLength && !(buffer[lineEnd] == '\r' && buffer[lineEnd + 1] == '\n')) {
+			++lineEnd;
+		}
+
+		if(lineEnd + 1 >= bufferLength) return false;
+
+		size_t colon = lineStart;
+
+		while(colon < lineEnd && buffer[colon] != ':') ++colon;
+
+		if(colon == lineEnd || colon == lineStart) return false;
+
+		size_t nameLength = colon - lineStart;
+
+		if(nameLength == strlen("Transfer-Encoding") &&
+				strncasecmp(buffer + lineStart, "Transfer-Encoding", nameLength) == 0) {
+			return false;
+		}
+
+        	if(nameLength == strlen("Content-Length") && strncasecmp(buffer + lineStart, "Content-Length", nameLength) == 0) {
+
+			if(found) return false;
+			found = true;
+
+			size_t valueStart = colon + 1;
+
+			while(valueStart < lineEnd && (buffer[valueStart] == ' ' || buffer[valueStart] == '\t')) {
+				++valueStart;
+			}
+
+			size_t valueEnd = lineEnd;
+
+			while(valueEnd > valueStart && (buffer[valueEnd - 1] == ' ' || buffer[valueEnd - 1] == '\t')) {
+				--valueEnd;
+			}
+
+			if(valueStart == valueEnd) return false;
+
+			size_t value = 0;
+
+			for(size_t j = valueStart; j < valueEnd; j++) {
+				unsigned char c = (unsigned char)buffer[j];
+
+				if(c < '0' || c > '9') return false;
+
+				size_t digit = c - '0';
+
+				if(value > (SIZE_MAX - digit) / 10) return false;
+
+				value = value * 10 + digit;
+			}
+
+			*contentLength = value;
+		}
+
+		i = lineEnd + 2;
+	}
+	return false;
 }
 
 bool orcaRequestParse(const char *buffer, size_t length, OrcaRequest *request) {
