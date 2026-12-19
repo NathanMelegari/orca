@@ -37,7 +37,7 @@ static bool pushRoute(OrcaRouter *router, OrcaRoute *route) {
 	return true;
 }
 
-bool orcaGet(OrcaApp *app, const char *url, OrcaHandler handler) {
+bool orcaGET(OrcaApp *app, const char *url, OrcaHandler handler) {
 	if(app == NULL || url == NULL || handler == NULL) return false;
 
 	char *routeUrl = strdup(url);
@@ -57,7 +57,7 @@ bool orcaGet(OrcaApp *app, const char *url, OrcaHandler handler) {
 	return true;
 }
 
-bool orcaPost(OrcaApp *app, const char *url, OrcaHandler handler) {
+bool orcaPOST(OrcaApp *app, const char *url, OrcaHandler handler) {
 	if(app == NULL || url == NULL || handler == NULL) return false;
 
 	char *routeUrl = strdup(url);
